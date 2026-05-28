@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu des Multiplications - CE1</title>
+    
+    <!-- Google Fonts pour une typographie lisible et ludique (Fredoka) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuration Tailwind personnalisée pour le style "Cartoon" -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        cartoon: {
+                            blue: '#38BDF8',   // Sky 400
+                            pink: '#F472B6',   // Pink 400
+                            yellow: '#FDE047', // Yellow 300
+                            green: '#4ADE80',  // Green 400
+                            purple: '#C084FC', // Purple 400
+                            dark: '#334155'    // Slate 700 (pour le texte)
+                        }
+                    },
+                    boxShadow: {
+                        'cartoon': '0 8px 0 rgba(0, 0, 0, 0.1)',
+                        'cartoon-hover': '0 4px 0 rgba(0, 0, 0, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Animations personnalisées */
+        @keyframes bounce-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-bounce-in {
+            animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        
+        /* Boutons avec effet d'enfoncement (style jeu vidéo) */
+        .btn-cartoon {
+            transition: all 0.1s;
+        }
+        .btn-cartoon:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 rgba(0, 0, 0, 0.1);
+        }
+        .btn-cartoon:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="bg-blue-50 text-cartoon-dark min-h-screen flex flex-col items-center py-6 px-4">
+
+    <!-- En-tête -->
+    <header class="w-full max-w-2xl text-center mb-8">
+        <h1 class="text-4xl md:text-5xl font-bold text-cartoon-blue drop-shadow-md">
+            🌟 Super Multiplications 🌟
+        </h1>
+    </header>
+
+    <!-- Conteneur principal de l'application -->
+    <main id="app-container" class="w-full max-w-2xl bg-white rounded-3xl p-6 md:p-8 shadow-xl border-4 border-white relative overflow-hidden">
+        
+        <!-- ÉCRAN D'ACCUEIL -->
+        <div id="screen-start" class="flex flex-col items-center text-center animate-bounce-in">
+            <div class="text-6xl mb-4">🦉</div>
+            <h2 class="text-2xl md:text-3xl font-semibold mb-4 text-cartoon-purple">Prêt(e) à devenir un champion ou une championne ?</h2>
+            <p class="text-lg text-gray-600 mb-6">Nous allons réviser les tables de multiplication.</p>
+            
+            <!-- Zone de sélection des tables -->
+            <div class="w-full max-w-md mb-8 bg-gray-50 p-4 rounded-2xl border-2 border-gray-200">
+                <h3 class="text-xl font-bold text-cartoon-dark mb-4">Choisis tes tables :</h3>
+                <div id="table-selector" class="grid grid-cols-5 gap-2 md:gap-3">
+                    <!-- Les boutons seront générés par JavaScript -->
+                </div>
+                <button onclick="toggleAllTables()" class="mt-4 text-sm font-bold text-cartoon-blue hover:text-blue-600 underline">
+                    Tout cocher / décocher
+                </button>
+            </div>
+            
+            <p id="warning-tables" class="text-red-500 font-bold hidden mb-2">Choisis au moins une table !</p>
+            <button id="btn-start-quiz" onclick="startQuiz()" class="btn-cartoon bg-cartoon-green text-white text-2xl font-bold py-4 px-8 rounded-full shadow-cartoon hover:bg-green-500 w-full md:w-auto">
+                C'est parti ! 🚀
+            </button>
+        </div>
+
+        <!-- ÉCRAN DE JEU (QCM) -->
+        <div id="screen-quiz" class="hidden flex flex-col w-full">
+            
+            <!-- Barre de progression et Score -->
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-lg font-bold text-gray-500">
+                    Question <span id="current-q-num">1</span> / <span id="total-q-num">10</span>
+                </div>
+                <div class="flex items-center bg-yellow-100 px-4 py-2 rounded-full border-2 border-yellow-300">
+                    <span class="text-xl mr-2">⭐</span>
+                    <span id="score-display" class="font-bold text-yellow-600 text-xl">0</span>
+                </div>
+            </div>
+
+            <!-- Barre visuelle de progression -->
+            <div class="w-full bg-gray-200 rounded-full h-4 mb-8">
+                <div id="progress-bar" class="bg-cartoon-blue h-4 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Zone de la question -->
+            <div class="text-center mb-8">
+                <h3 class="text-xl md:text-2xl text-gray-600 mb-2">Combien font :</h3>
+                <div id="question-text" class="text-5xl md:text-6xl font-bold text-cartoon-dark bg-blue-50 py-6 rounded-2xl border-4 border-cartoon-blue inline-block px-12 shadow-sm">
+                    3 x 4 = ?
+                </div>
+            </div>
+
+            <!-- Grille des choix de réponses -->
+            <div id="options-grid" class="grid grid-cols-2 gap-4 md:gap-6 mb-6">
+                <!-- Les boutons seront générés par JavaScript -->
+            </div>
+
+            <!-- Zone de Feedback (Bravo / Explication d'erreur) -->
+            <div id="feedback-area" class="hidden mt-4 p-6 rounded-2xl border-4 animate-bounce-in text-center text-lg md:text-xl font-medium">
+                <div id="feedback-icon" class="text-5xl mb-2"></div>
+                <h4 id="feedback-title" class="text-2xl font-bold mb-2"></h4>
+                <p id="feedback-message" class="mb-4 text-gray-700"></p>
+                <button onclick="nextQuestion()" id="btn-next" class="btn-cartoon mt-4 bg-cartoon-blue text-white text-xl font-bold py-3 px-8 rounded-full shadow-cartoon hover:bg-blue-500 w-full md:w-auto inline-block">
+                    Question suivante ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- ÉCRAN DE FIN -->
+        <div id="screen-end" class="hidden flex flex-col items-center text-center animate-bounce-in">
+            <div id="end-icon" class="text-7xl mb-4">🏆</div>
+            <h2 id="end-title" class="text-3xl md:text-4xl font-bold mb-4 text-cartoon-purple">Bravo, mission accomplie !</h2>
+            <div class="bg-yellow-100 border-4 border-yellow-300 rounded-2xl p-6 mb-8 w-full max-w-sm">
+                <p class="text-xl text-gray-700 mb-2">Ton score final :</p>
+                <p class="text-5xl font-bold text-yellow-600"><span id="final-score">0</span> / 10</p>
+            </div>
+            <p id="end-message" class="text-xl text-gray-600 mb-8"></p>
+            <button onclick="resetApp()" class="btn-cartoon bg-cartoon-pink text-white text-2xl font-bold py-4 px-8 rounded-full shadow-cartoon hover:bg-pink-500 w-full md:w-auto">
+                Rejouer 🔄
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        // === LOGIQUE DE L'APPLICATION (Moteur du jeu) ===
+
+        // Paramètres
+        const TOTAL_QUESTIONS = 10;
+        
+        // État du jeu
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let currentOperation = null; // { a: int, b: int, answer: int, options: array }
+        let selectedTables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; // Tables sélectionnées par défaut
+
+        // Couleurs des boutons pour le côté ludique
+        const buttonColors = [
+            'bg-cartoon-pink hover:bg-pink-500 border-pink-500',
+            'bg-cartoon-blue hover:bg-blue-500 border-blue-500',
+            'bg-cartoon-yellow hover:bg-yellow-500 border-yellow-500 text-yellow-900', // Texte foncé pour le jaune
+            'bg-cartoon-purple hover:bg-purple-500 border-purple-500'
+        ];
+
+        // Éléments du DOM
+        const screenStart = document.getElementById('screen-start');
+        const screenQuiz = document.getElementById('screen-quiz');
+        const screenEnd = document.getElementById('screen-end');
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const feedbackArea = document.getElementById('feedback-area');
+        const currentQNum = document.getElementById('current-q-num');
+        const totalQNum = document.getElementById('total-q-num');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const btnStartQuiz = document.getElementById('btn-start-quiz');
+        const warningTables = document.getElementById('warning-tables');
+
+        // Initialisation du jeu
+        document.addEventListener('DOMContentLoaded', () => {
+            totalQNum.textContent = TOTAL_QUESTIONS;
+            initTableSelector();
+        });
+
+        // Initialiser les boutons de sélection des tables
+        function initTableSelector() {
+            const container = document.getElementById('table-selector');
+            container.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                const isSelected = selectedTables.includes(i);
+                
+                btn.className = `font-bold py-2 px-1 rounded-xl border-b-4 transition-all text-lg md:text-xl focus:outline-none ${
+                    isSelected 
+                    ? 'bg-cartoon-blue text-white border-blue-500 hover:bg-blue-400 shadow-sm' 
+                    : 'bg-gray-200 text-gray-400 border-gray-300 hover:bg-gray-300'
+                }`;
+                btn.textContent = i;
+                btn.onclick = () => toggleTable(i);
+                container.appendChild(btn);
+            }
+        }
+
+        // Activer / Désactiver une table
+        function toggleTable(n) {
+            if (selectedTables.includes(n)) {
+                selectedTables = selectedTables.filter(t => t !== n);
+            } else {
+                selectedTables.push(n);
+                selectedTables.sort((a, b) => a - b);
+            }
+            initTableSelector(); // Mettre à jour l'affichage
+        }
+
+        // Tout cocher / décocher
+        function toggleAllTables() {
+            if (selectedTables.length === 10) {
+                selectedTables = []; // Tout décocher
+            } else {
+                selectedTables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; // Tout cocher
+            }
+            initTableSelector();
+        }
+
+        // Démarrer le quiz
+        function startQuiz() {
+            if (selectedTables.length === 0) {
+                warningTables.classList.remove('hidden');
+                btnStartQuiz.classList.add('animate-shake');
+                setTimeout(() => btnStartQuiz.classList.remove('animate-shake'), 500);
+                return;
+            }
+            
+            warningTables.classList.add('hidden');
+            score = 0;
+            currentQuestionIndex = 0;
+            updateScoreDisplay();
+            
+            screenStart.classList.add('hidden');
+            screenEnd.classList.add('hidden');
+            screenQuiz.classList.remove('hidden');
+            
+            loadNextQuestion();
+        }
+
+        // Générer une question aléatoire robuste
+        function generateOperation() {
+            // Sélectionner une table parmi celles choisies
+            const a = selectedTables[Math.floor(Math.random() * selectedTables.length)]; 
+            // Le multiplicateur est aléatoire entre 1 et 10
+            const b = Math.floor(Math.random() * 10) + 1; 
+            const correct = a * b;
+
+            // Générer 3 mauvaises réponses plausibles
+            let wrongAnswers = new Set();
+            
+            // Erreurs communes : table du dessus/dessous ou simple addition
+            const possibleWrongs = [
+                (a - 1) * b, 
+                (a + 1) * b, 
+                a * (b - 1), 
+                a * (b + 1),
+                correct + 1,
+                correct - 1,
+                correct + 10
+            ].filter(val => val > 0 && val !== correct); // Éviter les négatifs ou 0 si pas pertinent, et éviter la bonne réponse
+
+            // Sélectionner 3 mauvaises réponses uniques
+            while (wrongAnswers.size < 3) {
+                // Si on manque de réponses intelligentes, on en génère des aléatoires proches
+                if (possibleWrongs.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * possibleWrongs.length);
+                    wrongAnswers.add(possibleWrongs.splice(randomIndex, 1)[0]);
+                } else {
+                    let randomWrong = correct + (Math.floor(Math.random() * 10) - 5);
+                    if (randomWrong > 0 && randomWrong !== correct) {
+                        wrongAnswers.add(randomWrong);
+                    }
+                }
+            }
+
+            // Mélanger les options
+            const options = Array.from(wrongAnswers);
+            options.push(correct);
+            options.sort(() => Math.random() - 0.5); // Mélange aléatoire basique
+
+            return { a, b, answer: correct, options };
+        }
+
+        // Charger et afficher la question
+        function loadNextQuestion() {
+            feedbackArea.classList.add('hidden');
+            optionsGrid.classList.remove('hidden'); // Afficher la grille
+            
+            currentOperation = generateOperation();
+            
+            // Mettre à jour l'interface
+            currentQNum.textContent = currentQuestionIndex + 1;
+            const progressPercentage = (currentQuestionIndex / TOTAL_QUESTIONS) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            
+            questionText.innerHTML = `${currentOperation.a} <span class="text-cartoon-pink">x</span> ${currentOperation.b} = ?`;
+
+            // Générer les boutons d'options
+            optionsGrid.innerHTML = '';
+            
+            // Mélanger aussi les couleurs pour qu'elles ne soient pas toujours au même endroit
+            const shuffledColors = [...buttonColors].sort(() => Math.random() - 0.5);
+
+            currentOperation.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                const isYellow = shuffledColors[index].includes('yellow');
+                const textColor = isYellow ? 'text-yellow-900' : 'text-white';
+                
+                btn.className = `btn-cartoon ${shuffledColors[index]} ${textColor} border-b-4 text-3xl font-bold py-6 rounded-2xl shadow-cartoon focus:outline-none`;
+                btn.textContent = opt;
+                btn.onclick = () => handleAnswer(opt, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        // Gérer la réponse de l'utilisateur
+        function handleAnswer(selectedAnswer, btnElement) {
+            // Désactiver tous les boutons pour empêcher le double-clic
+            const allButtons = optionsGrid.querySelectorAll('button');
+            allButtons.forEach(b => {
+                b.disabled = true;
+                b.classList.remove('hover:-translate-y-1', 'active:translate-y-1');
+            });
+
+            const isCorrect = (selectedAnswer === currentOperation.answer);
+
+            if (isCorrect) {
+                score++;
+                updateScoreDisplay();
+                btnElement.classList.add('ring-4', 'ring-green-400', 'ring-offset-2', 'bg-green-500');
+                showFeedback(true);
+            } else {
+                btnElement.classList.add('ring-4', 'ring-red-400', 'ring-offset-2', 'animate-shake', 'opacity-50');
+                
+                // Mettre en évidence la bonne réponse
+                allButtons.forEach(b => {
+                    if (parseInt(b.textContent) === currentOperation.answer) {
+                        b.classList.add('ring-4', 'ring-green-400', 'ring-offset-2');
+                    }
+                });
+                
+                showFeedback(false);
+            }
+        }
+
+        // Afficher le retour pédagogique
+        function showFeedback(isCorrect) {
+            const fTitle = document.getElementById('feedback-title');
+            const fMessage = document.getElementById('feedback-message');
+            const fIcon = document.getElementById('feedback-icon');
+            
+            feedbackArea.className = `mt-6 p-6 rounded-2xl border-4 animate-bounce-in text-center ${
+                isCorrect ? 'bg-green-50 border-green-400' : 'bg-red-50 border-red-400'
+            }`;
+
+            if (isCorrect) {
+                fIcon.textContent = '🎉';
+                fTitle.textContent = 'Bravo ! Bonne réponse.';
+                fTitle.className = 'text-2xl font-bold mb-2 text-green-600';
+                fMessage.innerHTML = `Excellent ! <b>${currentOperation.a} x ${currentOperation.b} = ${currentOperation.answer}</b>.`;
+            } else {
+                fIcon.textContent = '💡';
+                fTitle.textContent = 'Presque ! Regardons ensemble.';
+                fTitle.className = 'text-2xl font-bold mb-2 text-red-500';
+                
+                // Explication pédagogique avec l'addition réitérée (adapté au CE1)
+                const a = currentOperation.a;
+                const b = currentOperation.b;
+                const ans = currentOperation.answer;
+                
+                // Créer une chaîne du type "b + b + b" (a fois)
+                let additionArray = Array(a).fill(b);
+                let additionStr = additionArray.join(' + ');
+
+                fMessage.innerHTML = `
+                    <div class="mb-2">La bonne réponse était <b>${ans}</b>.</div>
+                    <div class="bg-white p-3 rounded-xl border-2 border-red-200 text-left md:text-center shadow-sm">
+                        Rappelle-toi : <span class="font-bold text-cartoon-blue">${a} x ${b}</span>, c'est <b>${a} fois</b> le nombre <b>${b}</b>.<br>
+                        C'est comme faire : <br>
+                        <span class="font-mono text-lg bg-gray-100 px-2 py-1 rounded inline-block mt-2">${additionStr} = ${ans}</span>
+                    </div>
+                `;
+            }
+
+            // Changer le texte du bouton de fin si c'est la dernière question
+            const btnNext = document.getElementById('btn-next');
+            if (currentQuestionIndex === TOTAL_QUESTIONS - 1) {
+                btnNext.textContent = "Voir mon résultat 🏆";
+                btnNext.classList.replace('bg-cartoon-blue', 'bg-cartoon-purple');
+                btnNext.classList.replace('hover:bg-blue-500', 'hover:bg-purple-500');
+            } else {
+                btnNext.textContent = "Question suivante ➡️";
+                btnNext.classList.replace('bg-cartoon-purple', 'bg-cartoon-blue');
+                btnNext.classList.replace('hover:bg-purple-500', 'hover:bg-blue-500');
+            }
+
+            feedbackArea.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < TOTAL_QUESTIONS) {
+                loadNextQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        function endQuiz() {
+            screenQuiz.classList.add('hidden');
+            screenEnd.classList.remove('hidden');
+            
+            document.getElementById('final-score').textContent = score;
+            
+            const messageEl = document.getElementById('end-message');
+            const iconEl = document.getElementById('end-icon');
+            const titleEl = document.getElementById('end-title');
+
+            if (score === TOTAL_QUESTIONS) {
+                iconEl.textContent = '👑';
+                titleEl.textContent = 'INCROYABLE !';
+                messageEl.textContent = 'Tu es le roi ou la reine des multiplications ! Un vrai sans-faute.';
+            } else if (score >= 7) {
+                iconEl.textContent = '🌟';
+                titleEl.textContent = 'Super travail !';
+                messageEl.textContent = 'Tu connais très bien tes tables. Continue de t\'entraîner pour devenir imbattable.';
+            } else if (score >= 4) {
+                iconEl.textContent = '👍';
+                titleEl.textContent = 'C\'est un bon début !';
+                messageEl.textContent = 'Tu commences à bien comprendre. Rejoue pour t\'améliorer encore plus !';
+            } else {
+                iconEl.textContent = '💪';
+                titleEl.textContent = 'Ne te décourage pas !';
+                messageEl.textContent = 'Les multiplications demandent de l\'entraînement. Tu vas y arriver, essaie encore !';
+            }
+        }
+
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = score;
+            // Petite animation de pop sur le score
+            scoreDisplay.classList.remove('animate-bounce-in');
+            void scoreDisplay.offsetWidth; // Déclenche un reflow
+            scoreDisplay.classList.add('animate-bounce-in');
+        }
+
+        function resetApp() {
+            progressBar.style.width = '0%';
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
